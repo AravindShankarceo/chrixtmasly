@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>{% block title %}Christmasly · Send a Little Christmas Magic{% endblock %}</title>
 <meta name="theme-color" content="#10182c">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
@@ -19,13 +19,7 @@
 <body>
 {% block body %}{% endblock %}
 {% block footer %}
-<footer>
-  <nav>
-    <a href="/about">About Christmasly</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Service</a>
-    <a href="/contact">Contact</a><a href="/report">Report a Greeting</a>
-  </nav>
-  <p>© 2026 Christmasly. Send a little Christmas magic.</p>
-</footer>
+<footer>{% include "credit.html" %}</footer>
 {% endblock %}
 {% block scripts %}<script src="/static/common.js"></script>{% endblock %}
 </body>

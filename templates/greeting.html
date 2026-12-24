@@ -15,36 +15,36 @@
 {% endblock %}
 {% block body %}
 <div id="cover">
+  <div class="snow" aria-hidden="true"></div>
   <h1>Hey {{ g.recipient_name or 'there' }}! ❤️</h1>
   <p>A little Christmas surprise{% if g.sender_name %} from {{ g.sender_name }}{% endif %}.</p>
   <div class="envelope" aria-hidden="true"></div>
   <button type="button" class="btn" id="open-btn">Open your greeting</button>
-  {% if g.customisation.music %}<p class="hint">Plays a short tune when opened</p>{% endif %}
+  {% if g.customisation.music %}<p class="hint">🎵 Turn your sound on</p>{% endif %}
 </div>
-<main>
+<main class="g-screen">
   <div class="g-stage">
     <canvas id="canvas" aria-hidden="true"></canvas>
-    <button type="button" id="music-btn" hidden>♪ Music</button>
+    <button type="button" id="music-btn" hidden>🎵 Play</button>
   </div>
   <div class="hp">
     <h1>Merry Christmas{% if g.recipient_name %}, {{ g.recipient_name }}{% endif %}</h1>
     <p>{{ g.message }}</p>{% if g.sender_name %}<p>With love, {{ g.sender_name }}</p>{% endif %}
   </div>
   <noscript><div class="center"><h2>Merry Christmas {{ g.recipient_name }}</h2><p>{{ g.message }}</p><p>{{ g.sender_name }}</p></div></noscript>
-  <div class="g-actions">
-    <div class="row">
-      <button type="button" class="btn" id="share-btn">Share</button>
-      <a class="btn green" id="wa" target="_blank" rel="noopener">WhatsApp</a>
-      <button type="button" class="btn ghost" id="save">Save as image</button>
+  <div class="g-dock">
+    <div class="three">
+      <button type="button" class="btn ghost small" id="share-btn">{% include "icon_share.html" %}<span>Share</span></button>
+      <a class="btn wa small" id="wa" target="_blank" rel="noopener">{% include "icon_wa.html" %}<span>WhatsApp</span></a>
+      <button type="button" class="btn ghost small" id="save">{% include "icon_save.html" %}<span>Save as image</span></button>
     </div>
-    <p style="margin-top:16px"><a href="/report?id={{ g.id }}" class="hint">Report this greeting</a></p>
+    <a class="btn big gold pulse" id="cta" href="/create?theme={{ theme.id }}">🎁 Make your own card – free</a>
+    {% include "credit.html" %}
+    <a href="/report?id={{ g.id }}" class="report">Report this card</a>
   </div>
-  <section class="invite">
-    <h2>Want to make someone’s Christmas special?</h2>
-    <a class="btn" id="cta" href="/create?theme={{ theme.id }}">Create Your Own Greeting</a>
-  </section>
 </main>
 {% endblock %}
+{% block footer %}{% endblock %}
 {% block scripts %}
 <script type="application/json" id="boot">{{ boot|safe }}</script>
 <script src="/static/common.js"></script>
