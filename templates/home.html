@@ -1,4 +1,10 @@
 {% extends "base.html" %}
+{% block meta %}{{ super() }}
+{% if ads_client %}
+<meta name="google-adsense-account" content="{{ ads_client }}">
+<script async crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ ads_client }}"></script>
+{% endif %}
+{% endblock %}
 {% block body %}
 <div class="hero">
   <div class="snow" aria-hidden="true"></div>
@@ -73,5 +79,4 @@
 <script src="/static/common.js"></script>
 <script src="/static/art.js"></script>
 <script src="/static/home.js"></script>
-{% if ads_client and ads_slot %}<script async crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ ads_client }}"></script>{% endif %}
 {% endblock %}
