@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Christmasly{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% macro hidden(id='') %}<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ id }}">{% endmacro %}
+{% macro table(head, rows) %}<div class="scroll"><table><tr>{% for h in head %}<th>{{ h }}</th>{% endfor %}</tr>{% for r in rows %}<tr>{% for v in r %}<td>{{ v if v is not none else 'unknown' }}</td>{% endfor %}</tr>{% else %}<tr><td colspan="{{ head|length }}">No data yet</td></tr>{% endfor %}</table></div>{% endmacro %}
+{% block body %}
+<main class="admin">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h1>Dashboard</h1>
+    <div class="row"><a class="btn ghost small" href="/admin/export.csv">Export CSV</a><a class="btn ghost small" href="/admin/export.json">Export JSON</a>
+    <form method="post" action="/admin/action/logout">{{ hidden() }}<button class="btn ghost small">Sign out</button></form></div>
+  </div>
+  {% if flash %}<p class="note" role="status">{{ flash }}</p>{% endif %}
+  <div class="cards">
+    <div>Greetings created<b>{{ stats.greetings }}</b></div>
+    <div>Raw greeting views<b>{{ stats.views }}</b></div>
+    <div>Unique visitors (per day)<b>{{ stats.uniques }}</b></div>
+    <div>Shortlinks generated<b>{{ stats.links }}</b></div>
+    <div>Share taps<b>{{ stats.shares }}</b></div>
+    <div>“Create your own” taps<b>{{ stats.ctas }}</b></div>
+    <div>Provider-reported monetised views<b>{{ st.get('provider_views') or '—' }}</b></div>
+    <div>Verified earnings (USD)<b>{{ st.get('provider_earnings_usd') or '—' }}</b></div>
+  </div>
+  <p class="hint">ShrinkMe’s API only creates links, so the last two are typed in by you from its dashboard{% if st.get('provider_as_of') %} (as of {{ st.get('provider_as_of') }}){% endif %}. Nothing here is estimated.</p>
+
+  <h2>Last 14 days (IST)</h2>
+  <div class="scroll"><table><tr><th>Day</th><th>Created</th><th>Greeting views</th><th>Homepage visits</th></tr>
+    {% for d, v in stats.daily %}<tr><td>{{ d }}</td><td>{{ v.create }}</td><td>{{ v.view }}</td><td>{{ v.home }}</td></tr>{% else %}<tr><td colspan="4">No data yet</td></tr>{% endfor %}</table></div>
+  <div class="cols">
+    <div><h2>Themes</h2>{{ table(['Theme','Greetings'], stats.themes) }}</div>
+    <div><h2>Countries</h2>{{ table(['Country','Views'], stats.countries) }}</div>
+    <div><h2>Referrers</h2>{{ table(['Source','Views'], stats.referrers) }}</div>
+    <div><h2>Shortlink provider</h2>{{ table(['Provider','Requests','Succeeded'], stats.providers) }}</div>
+  </div>
+
+  <h2>Open reports</h2>
+  <div class="scroll"><table><tr><th>Greeting</th><th>Content</th><th>Reason</th><th>Actions</th></tr>
+  {% for r in reports %}<tr><td><a href="/g/{{ r.greeting_id }}" target="_blank" rel="noopener">{{ r.greeting_id }}</a></td>
+    <td>{{ r.sender_name }} → {{ r.recipient_name }}<br>{{ r.message }}</td><td>{{ r.reason }}</td>
+    <td><form method="post" action="/admin/action/delete_greeting">{{ hidden(r.greeting_id) }}<button class="btn small">Delete greeting</button></form>
+    <form method="post" action="/admin/action/dismiss_report">{{ hidden(r.id) }}<button class="btn ghost small">Dismiss</button></form></td></tr>
+  {% else %}<tr><td colspan="4">No open reports</td></tr>{% endfor %}</table></div>
+
+  <h2>Greetings</h2>
+  <form method="get" action="/admin/"><label class="field">Search by ID or link<input type="search" name="q" value="{{ q }}"></label></form>
+  <div class="scroll"><table><tr><th>ID</th><th>Created</th><th>From → To</th><th>Message</th><th>Status</th><th>Actions</th></tr>
+  {% for g in rows %}<tr><td>{{ g.id }}</td><td>{{ day(g.created_at) }}</td><td>{{ g.sender_name }} → {{ g.recipient_name }}</td><td>{{ g.message }}</td><td>{{ g.status }}</td>
+    <td>{% if g.status == 'active' %}<form method="post" action="/admin/action/delete_greeting">{{ hidden(g.id) }}<button class="btn small">Delete</button></form>
+    {% if st.shortlink_provider != 'none' %}<form method="post" action="/admin/action/retry_shortlink">{{ hidden(g.id) }}<button class="btn ghost small">Retry shortlink</button></form>{% endif %}{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6">No greetings found</td></tr>{% endfor %}</table></div>
+
+  <h2>Themes on / off</h2>
+  <div class="row">{% for t in themes %}<form method="post" action="/admin/action/toggle_theme">{{ hidden(t.id) }}<button class="btn small {{ '' if t.active else 'ghost' }}">{{ t.name }}: {{ 'on' if t.active else 'off' }}</button></form>{% endfor %}</div>
+
+  <div class="cols">
+    <form method="post" action="/admin/action/settings"><h2>Settings</h2>{{ hidden() }}
+      <label class="field">Greeting expiry in days (0 = never)<input type="number" name="expiry_days" min="0" max="3650" value="{{ st.expiry_days }}"></label>
+      <label class="field">Shortlink provider<select name="shortlink_provider"><option value="none" {{ 'selected' if st.shortlink_provider=='none' }}>Off</option><option value="shrinkme" {{ 'selected' if st.shortlink_provider=='shrinkme' }}>ShrinkMe</option></select></label>
+      <p class="hint">API key: {{ key_source }} · Status: {{ provider_status }}</p>
+      <label class="field">AdSense publisher ID<input type="text" name="ads_client" value="{{ st.ads_client }}" placeholder="ca-pub-…"></label>
+      <label class="field">AdSense slot ID<input type="text" name="ads_slot" value="{{ st.ads_slot }}"></label>
+      <button class="btn">Save settings</button></form>
+    <form method="post" action="/admin/action/provider_figures"><h2>Provider figures</h2>{{ hidden() }}
+      <label class="field">Monetised views<input type="text" name="provider_views" value="{{ st.get('provider_views','') }}"></label>
+      <label class="field">Earnings (USD)<input type="text" name="provider_earnings_usd" value="{{ st.get('provider_earnings_usd','') }}"></label>
+      <label class="field">As of<input type="date" name="provider_as_of" value="{{ st.get('provider_as_of','') }}"></label>
+      <button class="btn">Save figures</button></form>
+  </div>
+
+  <h2>ShrinkMe API key</h2>
+  <p class="hint">Stored encrypted and never shown again. {{ '' if can_save_key else 'Set SHRINKME_ENCRYPTION_KEY on the server to save a key here.' }}</p>
+  <form method="post" action="/admin/action/save_shrinkme_key">{{ hidden() }}
+    <label class="field">New or replacement key<input type="password" name="token" autocomplete="off"></label>
+    <button class="btn small">Save key</button></form>
+  <div class="row" style="margin-top:8px">
+    <form method="post" action="/admin/action/test_shrinkme">{{ hidden() }}<button class="btn ghost small">Test key</button></form>
+    <form method="post" action="/admin/action/remove_shrinkme_key">{{ hidden() }}<button class="btn ghost small">Remove saved key</button></form>
+  </div>
+
+  <h2>Audit log</h2>
+  <div class="scroll"><table>{% for a in log %}<tr><td>{{ day(a.created_at) }}</td><td>{{ a.action }}</td><td>{{ a.detail }}</td></tr>{% endfor %}</table></div>
+</main>
+{% endblock %}
+{% block footer %}{% endblock %}
