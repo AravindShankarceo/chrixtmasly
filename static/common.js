@@ -4,14 +4,16 @@
   window.BOOT = el ? JSON.parse(el.textContent) : null;
 
   // falling snow over hero sections (CSS animation only)
-  const snow = document.querySelector('.snow');
-  if (snow && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (let i = 0; i < 40; i++) {
-      const f = document.createElement('i'), s = 2 + Math.random() * 4;
-      f.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-duration:${9 + Math.random() * 12}s;animation-delay:${-Math.random() * 20}s;opacity:${0.3 + Math.random() * 0.6}`;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.snow').forEach(snow => {
+    const party = snow.classList.contains('confetti');
+    for (let i = 0; !calm && i < 40; i++) {
+      const f = document.createElement('i'), size = (party ? 5 : 2) + Math.random() * 4;
+      f.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;animation-duration:${(party ? 4 : 9) + Math.random() * 10}s;animation-delay:${-Math.random() * 20}s;opacity:${0.35 + Math.random() * 0.6}`;
+      if (party) f.style.background = ['#b42335', '#d8b66b', '#174d3a', '#5ab8ff'][i % 4];
       snow.appendChild(f);
     }
-  }
+  });
 
   const report = document.getElementById('report-form');
   if (report) {

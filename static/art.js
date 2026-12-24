@@ -117,7 +117,19 @@
     const g = c.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, opt.background || t.sky[0]); g.addColorStop(1, t.sky[1]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const light = opt.decorations !== false;
+    if (light) { // soft coloured light behind the artwork
+      c.globalAlpha = 0.2; glow(c, W * 0.5, H * 0.3, W * 0.85, t.accent); c.globalAlpha = 1;
+      const R = rng(theme.id + 'bokeh');
+      for (let i = 0; i < 26; i++) { const x = R() * W, y = R() * H, r = u * (8 + R() * 34);
+        c.globalAlpha = 0.05 + R() * 0.1; glow(c, x, y, r, '#fff'); }
+      c.globalAlpha = 1;
+    }
     for (const name of t.layers) if (opt.decorations !== false || SCENERY.has(name)) LAYERS[name](c, W, H, u, t, rng(theme.id + name));
+    if (light) { // gentle vignette draws the eye to the words
+      const v = c.createRadialGradient(W / 2, H * 0.45, W * 0.35, W / 2, H / 2, H * 0.75);
+      v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.28)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+    }
   }
 
   function wrap(c, text, max) {
@@ -148,16 +160,16 @@
     const maxW = Math.min(W * 0.8, H * 0.8);
     const blocks = [
       [data.recipient_name ? `Dear ${data.recipient_name},` : '', 40, accent],
-      ['Merry Christmas', 72, ink],
+      ['Merry Christmas', o.font ? 72 : 96, ink, true],
       [data.message || '', 38, ink],
       [data.sender_name ? `With love, ${data.sender_name}` : '', 32, accent],
     ].filter(b => b[0]);
     let rows, total;
     for (let tries = 0; tries < 14; tries++) { // shrink until it fits
       rows = []; total = 0;
-      for (const [str, size, color] of blocks) {
-        const px = size * scale; c.font = `${px}px ${family}`;
-        for (const line of wrap(c, str, maxW)) { rows.push({ line, px, color, y: total }); total += px * 1.25; }
+      for (const [str, size, color, head] of blocks) {
+        const px = size * scale, face = head && !o.font ? `"Great Vibes", ${family}` : family; c.font = `${px}px ${face}`;
+        for (const line of wrap(c, str, maxW)) { rows.push({ line, px, color, head, face, y: total }); total += px * 1.25; }
         total += 22 * scale;
       }
       if (total <= H * 0.64) break;
@@ -175,8 +187,32 @@
     c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
     c.textAlign = align; c.textBaseline = 'top';
     c.shadowColor = `rgba(${shade},.55)`; c.shadowBlur = 8 * scale;
-    for (const r of rows) { c.font = `${r.px}px ${family}`; c.fillStyle = r.color; c.fillText(r.line, x, top + r.y); }
+    for (const r of rows) {
+      c.font = `${r.px}px ${r.face}`; c.fillStyle = r.color;
+      if (r.head && !o.color) { // metallic foil headline: gold on dark cards, the accent colour on light ones
+        const foil = c.createLinearGradient(x - maxW / 2, top + r.y, x + maxW / 2, top + r.y + r.px);
+        (lum > 140 ? ['#f6d27a', '#fffbe6', '#e7b84f', '#fff1bd'] : [t.accent, ink, t.accent, ink]).forEach((col, i) => foil.addColorStop(i / 3, col));
+        c.fillStyle = foil;
+      }
+      c.fillText(r.line, x, top + r.y);
+    }
     c.shadowBlur = 0;
+  }
+
+  // our own simple silhouette: two reindeer pulling a sleigh
+  function sleigh(c, x, y, s, color) {
+    c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = color; c.strokeStyle = color; c.lineWidth = 2.2; c.lineCap = 'round';
+    const line = pts => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); };
+    for (const dx of [38, 76]) {
+      c.beginPath(); c.ellipse(dx, 0, 11, 5.5, 0, 0, TAU); c.fill(); circle(c, dx + 14, -8, 4, color);
+      line([[dx + 8, -2], [dx + 13, -7]]); line([[dx + 13, -11], [dx + 10, -19], [dx + 6, -18]]); line([[dx + 10, -19], [dx + 14, -23]]);
+      line([[dx - 7, 3], [dx - 14, 13]]); line([[dx + 7, 3], [dx + 16, 11]]);
+    }
+    line([[6, -2], [90, -6]]);
+    c.beginPath(); c.moveTo(-30, -6); c.quadraticCurveTo(-26, 12, 0, 8); c.lineTo(10, -4); c.lineTo(-8, -2); c.closePath(); c.fill();
+    circle(c, -12, -12, 7, color); circle(c, -10, -21, 4.5, color); circle(c, -26, -10, 8, color);
+    line([[-32, 14], [6, 14], [12, 8]]);
+    c.restore();
   }
 
   // ---- live scene: cached background + lightweight animated particles (~30 fps) ----
@@ -218,6 +254,24 @@
         else if (p.type === 'twinkle') { c.globalAlpha = 0.3 + 0.7 * Math.abs(Math.sin(t * 1.5 + p.p)); star(c, p.x * W, p.y * H, p.r, '#fff6c8'); }
         else { c.globalAlpha = 0.15 + 0.75 * Math.abs(Math.sin(t * 2 + p.p)); star(c, p.x * W, ((p.y - t * p.v) % 1 + 1) % 1 * H, p.r, '#ffe39a'); }
       }
+      const night = parseInt(theme.config.sky[0].slice(1, 3), 16) < 120;
+      if (!quiet && night && data.customisation.decorations !== false) {
+        const fly = (s % 14) / 8; // Santa crosses the sky every 14 seconds
+        if (fly < 1) {
+          const sx = -W * 0.3 + fly * W * 1.6, sy = H * (0.13 - 0.05 * Math.sin(fly * Math.PI));
+          for (let i = 1; i < 14; i++) { c.globalAlpha = 0.7 - i * 0.05; star(c, sx - u * (45 + i * 16), sy + Math.sin(i + s * 6) * u * 7, u * 5, '#ffe39a'); }
+          c.globalAlpha = 0.9; sleigh(c, sx, sy, u * 1.25, '#f6e7c1');
+        }
+        const shot = (s % 5.5) / 0.9;
+        if (shot < 1) { const x = W * (0.9 - shot * 0.55), y = H * (0.06 + shot * 0.2);
+          const trail = c.createLinearGradient(x, y, x + u * 90, y - u * 32); trail.addColorStop(0, '#fff'); trail.addColorStop(1, 'rgba(255,255,255,0)');
+          c.globalAlpha = 1 - shot; c.strokeStyle = trail; c.lineWidth = u * 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + u * 90, y - u * 32); c.stroke(); }
+      }
+      const age = (now - born) / 1600;
+      if (!quiet && api.revealing && age < 1) {
+        for (let i = 0; i < 70; i++) { const a = i * 2.4, d = (1 - Math.pow(1 - age, 3)) * W * (0.2 + (i % 9) / 14);
+          c.globalAlpha = 1 - age; star(c, W / 2 + Math.cos(a) * d, H * 0.4 + Math.sin(a) * d + age * age * H * 0.12, u * (5 + i % 5 * 2), ['#ffd86b', '#fff', '#ff6b7d', '#7fe3b0'][i % 4]); }
+      }
       c.globalAlpha = !quiet && data.customisation.fade && api.revealing ? Math.min(1, (now - born) / 1800) : 1;
       c.drawImage(fg, 0, 0); c.globalAlpha = 1;
     }
@@ -231,7 +285,7 @@
         theme = th; data = d; rebuild(); run();
         const fam = fonts[d.customisation.font || th.config.font].family;
         // redraw once the web font arrives; the fallback font is shown until then
-        if (document.fonts) document.fonts.load(`40px "${fam}"`).then(() => { if (data === d) { rebuild(); run(); } }, () => {});
+        if (document.fonts) Promise.all([document.fonts.load(`40px "${fam}"`), document.fonts.load('40px "Great Vibes"')]).then(() => { if (data === d) { rebuild(); run(); } }, () => {});
       },
       resize() { if (theme) { rebuild(); run(); } },
       reveal() { born = performance.now(); this.revealing = true; },
@@ -242,7 +296,7 @@
 
   async function exportImage(theme, data, fonts) {
     const fam = fonts[data.customisation.font || theme.config.font].family;
-    try { await document.fonts.load(`40px "${fam}"`); } catch (e) { /* fallback font */ }
+    try { await document.fonts.load(`40px "${fam}"`); await document.fonts.load('40px "Great Vibes"'); } catch (e) { /* fallback font */ }
     const k = document.createElement('canvas'); k.width = 1080; k.height = 1350;
     const c = k.getContext('2d');
     background(c, 1080, 1350, theme, data.customisation); text(c, 1080, 1350, theme, data, fonts);
@@ -257,7 +311,7 @@
       if (el.dataset.sample !== undefined) {
         const d = sample[+el.dataset.sample] || sample[0];
         const paint = () => { background(c, 360, 450, theme, {}); text(c, 360, 450, theme, d, fonts); };
-        paint(); document.fonts && document.fonts.load(`40px "${fonts[theme.config.font].family}"`).then(paint, () => {});
+        paint(); document.fonts && Promise.all([document.fonts.load(`40px "${fonts[theme.config.font].family}"`), document.fonts.load('40px "Great Vibes"')]).then(paint, () => {});
       }
     };
     const els = root.querySelectorAll('canvas[data-thumb]');
@@ -266,34 +320,18 @@
     els.forEach(e => io.observe(e));
   }
 
-  // ---- original music-box loop, synthesised in the browser (no audio files, no licences) ----
+  // ---- Jingle Bells track; browsers only allow it to start from a tap ----
   const Music = (function () {
-    let ctx, timer, next = 0, i = 0, out;
-    const NOTES = [76, 79, 84, 83, 79, 0, 81, 77, 74, 76, 72, 0, 74, 77, 81, 79, 76, 0, 72, 76, 79, 74, 72, 0];
-    function tone(midi, at, len, vol) {
-      for (const [mult, v] of [[1, vol], [3.01, vol * 0.18]]) {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12) * mult;
-        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
-        o.connect(g).connect(out); o.start(at); o.stop(at + len + 0.05);
-      }
-    }
-    function schedule() {
-      while (next < ctx.currentTime + 0.4) {
-        const n = NOTES[i % NOTES.length];
-        if (n) tone(n, next, 1.3, 0.16);
-        if (i % 3 === 0) tone([48, 53, 50, 55][Math.floor(i / 6) % 4], next, 1.8, 0.1);
-        next += 0.38; i++;
-      }
-    }
+    let audio;
     return {
       playing: false,
       play() {
-        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-        if (!ctx) { ctx = new AC(); out = ctx.createGain(); out.connect(ctx.destination); }
-        ctx.resume(); out.gain.value = 1; next = ctx.currentTime + 0.05; clearInterval(timer); timer = setInterval(schedule, 100); schedule(); this.playing = true; return true;
+        if (!audio) { audio = new Audio('/static/audio/jingle-bells.mp3'); audio.loop = true; }
+        const p = audio.play();
+        if (p) p.catch(() => { this.playing = false; });
+        this.playing = true; return true;
       },
-      stop() { clearInterval(timer); if (out) out.gain.value = 0; if (ctx) ctx.suspend(); this.playing = false; },
+      stop() { if (audio) audio.pause(); this.playing = false; },
     };
   })();
 

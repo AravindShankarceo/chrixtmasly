@@ -2,10 +2,10 @@
   'use strict';
   const { themes, fonts, suggestions } = window.BOOT;
   const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
-  const DRAFT = 'christmasly-draft';
+  const DRAFT = 'christmasly-draft-2';
   const state = { sender_name: '', recipient_name: '', message: suggestions[0], theme_id: themes[0].id,
     customisation: { font: null, size: 1, color: null, background: null, align: 'center', position: 'middle', decorations: true,
-      effects: themes[0].config.effects.slice(), envelope: true, fade: true, music: false, reduced_motion: false } };
+      effects: themes[0].config.effects.slice(), envelope: true, fade: true, music: true, reduced_motion: false } };
   try { // restore the draft (stays on this device only)
     const d = JSON.parse(localStorage.getItem(DRAFT));
     if (d && themes.some(t => t.id === d.theme_id)) { Object.assign(state, d, { customisation: { ...state.customisation, ...d.customisation } }); }
@@ -55,31 +55,25 @@
   function stopMusic() { Xmas.Music.stop(); musicBtn.textContent = '▶ Listen'; }
   musicBtn.addEventListener('click', () => { if (Xmas.Music.playing) return stopMusic(); if (Xmas.Music.play()) musicBtn.textContent = '❚❚ Pause'; });
 
-  // steps
+  // steps: one screen each, one main button
+  const STEPS = [['Write your wish', 'Next: pick a design →'], ['Pick a design', 'Next: finish →'], ['Finish', '']];
   let step = 0;
-  const panels = $$('.panel'), tabs = $$('.tabs button');
+  const panels = $$('.panel');
   function go(n) {
     step = Math.max(0, Math.min(panels.length - 1, n));
     panels.forEach((p, i) => { p.hidden = i !== step; });
-    tabs.forEach((b, i) => b.setAttribute('aria-selected', i === step));
-    $('#back').disabled = step === 0;
+    $('#step-title').textContent = STEPS[step][0];
+    $('#step-no').textContent = `Step ${step + 1} of ${STEPS.length}`;
+    $('#next').textContent = STEPS[step][1];
     $('#next').hidden = step === panels.length - 1;
-  }
-  tabs.forEach((b, i) => b.addEventListener('click', () => go(i)));
-  $('#back').addEventListener('click', () => go(step - 1));
-  $('#next').addEventListener('click', () => go(step + 1));
-
-  // preview modes
-  const stage = $('#stage');
-  $$('[data-mode]').forEach(b => b.addEventListener('click', () => {
-    stage.dataset.mode = b.dataset.mode;
-    $$('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('.create').hidden = step !== panels.length - 1;
+    $('#error').textContent = '';
+    $('.sheet').scrollTop = 0;
     scene.resize();
-  }));
-  const full = on => { stage.classList.toggle('full', on); document.body.classList.toggle('noscroll', on); $('#exit-full').hidden = !on; scene.resize(); };
-  $('#full').addEventListener('click', () => full(true));
-  $('#exit-full').addEventListener('click', () => full(false));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') full(false); });
+  }
+  $('#back').addEventListener('click', () => (step ? go(step - 1) : location.assign('/')));
+  $('#next').addEventListener('click', () => go(step + 1));
+  window.addEventListener('resize', () => requestAnimationFrame(() => scene.resize()));
 
   // create
   let busy = false;
@@ -87,7 +81,7 @@
     if (busy) return;
     busy = true;
     const err = $('#error'); err.textContent = '';
-    $$('.create').forEach(b => { b.disabled = true; b.textContent = 'Creating your greeting…'; });
+    $$('.create').forEach(b => { b.disabled = true; b.textContent = 'Creating your card…'; });
     try {
       const res = await fetch('/api/greetings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...state, website: $('#website').value }) });
       const data = await res.json().catch(() => ({}));
@@ -95,10 +89,9 @@
       stopMusic(); showShare(data);
     } catch (e) {
       err.textContent = e instanceof TypeError ? 'No connection. Your greeting was not created. Please try again.' : e.message;
-      err.scrollIntoView({ block: 'center' });
     } finally {
       busy = false;
-      $$('.create').forEach(b => { b.disabled = false; b.textContent = 'Create My Christmas Greeting'; });
+      $$('.create').forEach(b => { b.disabled = false; b.textContent = '✨ Create my card'; });
     }
   }));
 
@@ -134,7 +127,7 @@
       } finally { e.target.disabled = false; }
     };
   }
-  $('#again').addEventListener('click', () => { $('#share').hidden = true; $('#studio').hidden = false; scene.resize(); });
+  $('#again').addEventListener('click', () => { $('#share').hidden = true; $('#studio').hidden = false; go(0); });
 
   const wanted = new URLSearchParams(location.search).get('theme');
   if (wanted && themes.some(t => t.id === wanted)) chooseTheme(wanted);

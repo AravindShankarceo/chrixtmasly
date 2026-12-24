@@ -10,7 +10,7 @@
   function show() {
     scene.reveal(); scene.set(theme, greeting);
   }
-  const label = () => { music.textContent = Xmas.Music.playing ? '❚❚ Music' : '♪ Music'; };
+  const label = () => { music.textContent = Xmas.Music.playing ? '❚❚ Pause' : '🎵 Play'; };
   music.hidden = !c.music;
   music.addEventListener('click', () => { Xmas.Music.playing ? Xmas.Music.stop() : Xmas.Music.play(); label(); });
 
@@ -28,7 +28,7 @@
   $('#share-btn').addEventListener('click', e => {
     send('share');
     if (navigator.share) navigator.share({ title: 'Christmasly', text, url }).catch(() => {});
-    else copyText(url, e.target);
+    else copyText(url, e.currentTarget.querySelector('span'));
   });
   $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + url);
   $('#wa').addEventListener('click', () => send('share'));
