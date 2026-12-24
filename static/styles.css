@@ -134,3 +134,16 @@ td,th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;verti
   .g-stage{height:90vh}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* card interface */
+.g-stage{height:auto;min-height:88svh;display:flex;align-items:center;justify-content:center;padding:20px 14px;background:radial-gradient(circle at 50% 35%,#24325c,var(--navy) 70%)}
+.g-stage canvas{width:min(100%,520px,calc(84svh * .66));height:auto;aspect-ratio:2/3;border-radius:18px;box-shadow:0 0 0 1px var(--gold),0 0 0 7px rgba(216,182,107,.18),0 28px 60px rgba(0,0,0,.55)}
+.g-actions .row{max-width:520px;margin:0 auto}
+.g-actions .btn{flex:1 1 150px;border-radius:999px}
+.envelope{animation:float 3.2s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.gallery figure{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 8px 12px;box-shadow:0 6px 18px rgba(16,24,44,.08);transition:transform .2s,box-shadow .2s;text-align:center}
+.gallery figure:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(16,24,44,.16)}
+.gallery canvas,.examples canvas,.picker canvas{border-radius:10px}
+.examples canvas{box-shadow:0 14px 34px rgba(16,24,44,.2)}
+#share .note{border-radius:14px;box-shadow:0 8px 24px rgba(16,24,44,.08)}
