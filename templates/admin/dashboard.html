@@ -56,7 +56,7 @@
     <form method="post" action="/admin/action/settings"><h2>Settings</h2>{{ hidden() }}
       <label class="field">Greeting expiry in days (0 = never)<input type="number" name="expiry_days" min="0" max="3650" value="{{ st.expiry_days }}"></label>
       <label class="field">Shortlink provider<select name="shortlink_provider"><option value="none" {{ 'selected' if st.shortlink_provider=='none' }}>Off</option><option value="shrinkme" {{ 'selected' if st.shortlink_provider=='shrinkme' }}>ShrinkMe</option></select></label>
-      <p class="hint">API key: {{ key_source }} · Status: {{ provider_status }}</p>
+      <p class="hint">API key: {{ key_source }} · Status: {{ provider_status }}{% if last_try %}<br>Last link attempt ({{ day(last_try.created_at) }}): {{ last_try.provider_status }}{% endif %}</p>
       <label class="field">AdSense publisher ID<input type="text" name="ads_client" value="{{ st.ads_client }}" placeholder="ca-pub-…"></label>
       <label class="field">AdSense slot ID<input type="text" name="ads_slot" value="{{ st.ads_slot }}"></label>
       <button class="btn">Save settings</button></form>
