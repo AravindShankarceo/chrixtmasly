@@ -8,6 +8,7 @@ import qrcode
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -185,6 +186,7 @@ def create_app(config=None, transport=None):
     s = App(config or Config(), transport)
     app = FastAPI(title="Christmasly API", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.s = s
+    app.add_middleware(GZipMiddleware, minimum_size=800)  # smaller pages, scripts and styles
     app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 
     def error(status, msg):
@@ -220,7 +222,9 @@ def create_app(config=None, transport=None):
         resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         if s.config.public_url.startswith("https://"):
             resp.headers["Strict-Transport-Security"] = "max-age=31536000"
-        if request.url.path.startswith("/static/"):
+        if request.url.path.startswith("/static/fonts/") and request.url.path.endswith(".woff2"):
+            resp.headers["Cache-Control"] = "public, max-age=2592000"  # font files never change
+        elif request.url.path.startswith("/static/"):
             resp.headers["Cache-Control"] = "public, max-age=3600"
         elif request.url.path.startswith(("/admin", "/api/", "/g/")):
             resp.headers["Cache-Control"] = "no-store"
@@ -366,6 +370,9 @@ def create_app(config=None, transport=None):
             return s.page(request, "info.html", slug=slug, expiry=int(s.settings()["expiry_days"]))
         if slug == "admin":
             return Response(status_code=303, headers={"Location": "/admin/"})
+        if slug == "ads.txt" and s.settings()["ads_client"]:
+            pub = s.settings()["ads_client"].removeprefix("ca-")
+            return Response(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", media_type="text/plain")
         if slug == "robots.txt":
             return Response("User-agent: *\nDisallow: /admin\nDisallow: /g/\nAllow: /\n", media_type="text/plain")
         raise HTTPException(404, "Not found")

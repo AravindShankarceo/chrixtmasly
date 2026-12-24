@@ -88,8 +88,10 @@ def router(s):
                                      .join(db.greetings).where(rep.status == "open").order_by(rep.id.desc()).limit(50)).mappings().all()
             log = c.execute(select(db.audit_log).order_by(db.audit_log.c.id.desc()).limit(20)).mappings().all()
         provider = s.provider()
+        with s.engine.connect() as c:
+            last_try = c.execute(select(db.shortlinks).order_by(db.shortlinks.c.id.desc()).limit(1)).mappings().first()
         resp = s.page(request, "admin/dashboard.html", csrf=security.csrf_for(key, tok), stats=stats(), rows=rows,
-                      reports=open_reports, log=log, q=q, themes=s.theme_list(only_active=False), st=s.settings(),
+                      reports=open_reports, log=log, q=q, last_try=last_try, themes=s.theme_list(only_active=False), st=s.settings(),
                       key_source=s.shrinkme_key()[1], can_save_key=bool(s.cipher()), day=day,
                       provider_status=provider.get_provider_status() if provider else "off",
                       flash=request.cookies.get("cm_flash", "").strip('"'))

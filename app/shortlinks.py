@@ -39,7 +39,7 @@ class ShortlinkProvider:
         url = str(data.get("shortenedUrl", ""))
         parts = urlsplit(url)
         if parts.scheme != "https" or parts.hostname not in self.allowed_hosts or len(url) > 300:
-            raise ShortlinkError("Provider returned an unexpected URL")
+            raise ShortlinkError(f"Provider returned an unexpected URL ({str(parts.hostname)[:60]})")
         return url
 
     def create_shortlink(self, destination_url):
@@ -48,7 +48,7 @@ class ShortlinkProvider:
 
 class ShrinkMe(ShortlinkProvider):
     name = "shrinkme"
-    allowed_hosts = frozenset({"shrinkme.click", "shrinkme.io"})
+    allowed_hosts = frozenset({"shrinkme.click", "shrinkme.io", "shrinki.cc"})
     endpoint = "https://shrinkme.io/api"
 
     def create_shortlink(self, destination_url):

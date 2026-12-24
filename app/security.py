@@ -78,7 +78,7 @@ def referrer_category(ref, ua, own_host):
                                ("telegram", ("t.me", "telegram.org"), "telegram"),
                                ("facebook", ("facebook.com", "fb.com"), "fban"),
                                ("search", ("google.com", "google.co.in", "bing.com", "duckduckgo.com"), None),
-                               ("shortlink", ("shrinkme.click", "shrinkme.io", "themezon.net"), None)):
+                               ("shortlink", ("shrinkme.click", "shrinkme.io", "shrinki.cc", "themezon.net"), None)):
         if any(host == k or host.endswith("." + k) for k in keys) or (ua_key and ua_key in ua):
             return name
     if not host:
